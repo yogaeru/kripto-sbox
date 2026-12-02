@@ -1,6 +1,6 @@
 # S-Box Foundry — Multi-Model ML S-Box Workbench
 
-Aplikasi antarmuka **Streamlit** dan pipeline **Differentiable Crypto-WGAN-GP** untuk konstruksi **S-Box 8×8** berbasis lapisan afin $GF(2^8)$ dengan *Exact Differentiable SAC & BIC-SAC Loss*. Aplikasi mendukung struktur folder multi-model (`models/<namamodel>/`), evaluasi kriptografi lengkap sesuai **Alamsyah et al. (*Nonlinear Dynamics*, 2025)**, serta pengujian enkripsi citra Mandrill dan teks AES-128 modifikasi.
+Aplikasi antarmuka **Streamlit** untuk konstruksi dan audit **S-Box 8×8** berbasis **Differentiable Crypto-WGAN-GP** pada lapisan afin $GF(2^8)$ dengan *Exact Differentiable SAC & BIC-SAC Loss*. Aplikasi mendukung struktur folder multi-model (`models/<namamodel>/`), evaluasi kriptografi lengkap sesuai **Alamsyah et al. (*Nonlinear Dynamics*, 2025)**, serta pengujian enkripsi citra Mandrill dan teks AES-128 modifikasi.
 
 ---
 
@@ -11,70 +11,62 @@ kripto-sbox/
 ├── .streamlit/config.toml        # Konfigurasi tema Warm Archival Paper & Deep Crimson
 ├── data/                         # Dataset citra Mandrill (RGB & Grayscale 512x512)
 ├── models/
-│   └── wgan/                     # Model ter-export: Differentiable Crypto-WGAN-GP
-│       ├── crypto_wgan_generator.pt
-│       ├── crypto_wgan_critic.pt
-│       ├── crypto_wgan_generator_weights.npz
-│       ├── sbox_wgan_best.npy
-│       ├── sbox_wgan_metadata.json
-│       ├── training_history.json
-│       ├── sbox_benchmarks.json
-│       └── mandrill_benchmarks.json
+│   └── wgan/                     # Model ter-export dari notebook (siap pakai)
+│       ├── crypto_wgan_generator_weights.npz   # Bobot NumPy ringan (tanpa PyTorch!)
+│       ├── crypto_wgan_generator.pt            # Checkpoint PyTorch (opsional)
+│       ├── crypto_wgan_critic.pt               # Checkpoint Critic (opsional)
+│       ├── sbox_wgan_best.npy                  # S-Box terbaik (256 elemen)
+│       ├── sbox_wgan_metadata.json             # Metadata & ringkasan metrik
+│       ├── training_history.json               # Riwayat kurva loss pelatihan
+│       ├── sbox_benchmarks.json                # Benchmark kualitas S-Box
+│       └── mandrill_benchmarks.json            # Benchmark enkripsi Mandrill 512x512
 ├── notebooks/
-│   └── sbox_wgan_gf256_kriptografi.ipynb
+│   └── sbox_wgan_gf256_kriptografi.ipynb       # Notebook training & export (jalankan di Colab)
 ├── src/
 │   ├── model_registry.py         # Auto-discovery seluruh folder models/<namamodel>/
 │   ├── crypto_metrics.py         # GF(2^8), FWHT, Balance, NL, DU, SAC, BIC, LAP, DAP, S, SV
-│   ├── wgan_model.py             # PyTorch Crypto-WGAN-GP + Dual-Backend Inference (PyTorch/NumPy)
+│   ├── wgan_model.py             # Crypto-WGAN-GP + Inferensi Ringan NumPy (.npz) / PyTorch (.pt)
 │   └── image_cipher.py           # Enkripsi citra Bidirectional CBC & AES-128 modifikasi teks
-├── train_and_export.py           # (Opsional) CLI pelatihan & export model tanpa notebook
+├── train_and_export.py           # (Opsional) Skrip training CLI jika PyTorch terpasang lokal
 ├── app.py                        # Aplikasi Streamlit multi-halaman
-└── requirements.txt
+└── requirements.txt              # Dependensi ringan (tanpa PyTorch)
 ```
 
 ---
 
-## Prasyarat
+## Prasyarat (Lokal — Ringan Tanpa PyTorch)
 
 - **Python 3.10 atau lebih baru** (disarankan 3.10–3.12; telah diuji hingga 3.14)
 - `pip` dan modul `venv` bawaan Python
+- **Tidak perlu menginstal PyTorch secara lokal** — seluruh proses training model disarankan dijalankan di **Google Colab**, lalu aplikasi lokal menjalankan inferensi menggunakan bobot NumPy (`.npz`) dengan hasil biner 100% identik.
 
 ---
 
-## 1. Menyiapkan Model dari Notebook (Tanpa Perlu Training di Aplikasi)
+## 1. Menjalankan Notebook & Export Model di Google Colab (Disarankan)
 
-Aplikasi Streamlit **tidak memerlukan proses training ulang** apabila artefak hasil *export* sudah tersedia di `models/<namamodel>/` (repositori ini sudah menyertakan hasil export awal pada `models/wgan/`).
+Repositori ini sudah menyertakan model hasil *export* awal di `models/wgan/` sehingga aplikasi bisa langsung dijalankan. Jika Anda ingin melatih ulang atau menghasilkan model baru dari notebook tanpa membebani perangkat lokal:
 
-Jika Anda ingin menggunakan hasil pelatihan dari notebook sendiri (`notebooks/sbox_wgan_gf256_kriptografi.ipynb`):
-
-### Opsi A — Menjalankan Notebook di Google Colab
-
-1. Unggah dan buka file `notebooks/sbox_wgan_gf256_kriptografi.ipynb` di **Google Colab**.
-2. Jalankan seluruh cell secara berurutan hingga **Cell 9 (*Export Model & Artefak*)**.
-   - Pada Cell 9, Anda dapat mengubah variabel `MODEL_NAME = "wgan"` menjadi nama folder lain bila ingin menyimpan beberapa versi model (misalnya `"wgan_gpu"`).
-3. Kompres folder hasil export di Colab dengan menambahkan satu cell:
+1. Buka **Google Colab** dan unggah file `notebooks/sbox_wgan_gf256_kriptografi.ipynb`.
+2. (Opsional) Aktifkan akselerasi GPU melalui menu **Runtime → Change runtime type → T4 GPU** agar training selesai dalam hitungan detik.
+3. Jalankan seluruh cell secara berurutan hingga **Cell 9 (*Export Model & Artefak*)**.
+   - Pada Cell 9, Anda dapat mengganti `MODEL_NAME = "wgan"` bila ingin menyimpan varian model lain (misalnya `"wgan_v2"`).
+4. Kompres folder hasil export di Colab pada cell baru:
    ```python
    !zip -r model_export.zip models/
    ```
-   lalu unduh `model_export.zip` melalui panel **Files** di sebelah kiri Colab.
-4. Ekstrak hasil unduhan dan letakkan seluruh file hasil export ke dalam folder proyek lokal:
+   lalu unduh `model_export.zip` dari panel **Files** di sebelah kiri Colab.
+5. Ekstrak hasil unduhan dan salin seluruh file hasil export ke direktori lokal proyek:
    ```text
    kripto-sbox/models/<namamodel>/
    ```
-   Contoh untuk model WGAN (`models/wgan/`), pastikan file-file berikut berada di dalamnya:
-   - `crypto_wgan_generator.pt` *(bobot PyTorch Generator)*
-   - `crypto_wgan_generator_weights.npz` *(bobot NumPy untuk inferensi tanpa PyTorch)*
-   - `crypto_wgan_critic.pt` *(opsional, bobot Critic)*
+   File utama yang dipakai aplikasi Streamlit (tanpa PyTorch):
+   - `crypto_wgan_generator_weights.npz` *(wajib untuk inferensi live di Studio Generasi tanpa PyTorch)*
    - `sbox_wgan_best.npy` *(S-Box terbaik 256 elemen)*
    - `sbox_wgan_metadata.json` *(metadata & ringkasan metrik)*
-   - `training_history.json` *(opsional, untuk grafik kurva loss di halaman Arsitektur & Latih)*
+   - `training_history.json` *(opsional, untuk menampilkan kurva loss di halaman Arsitektur & Latih)*
+   - `crypto_wgan_generator.pt` & `crypto_wgan_critic.pt` *(opsional, arsip checkpoint PyTorch)*
 
-### Opsi B — Menjalankan Notebook Secara Lokal (Jupyter / VS Code)
-
-1. Buka `notebooks/sbox_wgan_gf256_kriptografi.ipynb` dari direktori `notebooks/`.
-2. Jalankan seluruh cell hingga **Cell 9**. Sel ekspor otomatis mendeteksi lokasi `notebooks/` dan langsung menyimpan seluruh file ke `../models/<MODEL_NAME>/`.
-
-Setelah file berada di `models/<namamodel>/`, Anda dapat **langsung menjalankan Streamlit tanpa training lagi**.
+Setelah file berada di `models/<namamodel>/`, Anda **tidak perlu menjalankan training di komputer lokal** — langsung lanjut ke langkah 2.
 
 ---
 
@@ -112,18 +104,14 @@ python -m venv .venv
 .venv\Scripts\activate.bat
 ```
 
-### B. Pasang Dependensi
+### B. Pasang Dependensi Ringan
 
 ```bash
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-> **Catatan PyTorch CPU (opsional untuk perangkat tanpa GPU NVIDIA):**
-> ```bash
-> pip install torch --index-url https://download.pytorch.org/whl/cpu
-> ```
-> Jika hanya ingin menjalankan inferensi dari model hasil export notebook tanpa memasang PyTorch, aplikasi otomatis menggunakan bobot NumPy (`crypto_wgan_generator_weights.npz`) dengan hasil biner 100% identik.
+*(Instalasi ini cepat dan ringan karena tidak mengunduh PyTorch.)*
 
 ### C. Jalankan Antarmuka Streamlit
 
@@ -139,22 +127,6 @@ Setelah server aktif, buka alamat yang tampil di terminal (default: `http://loca
 
 `src/model_registry.py` memindai seluruh subdirektori di dalam `models/` secara otomatis:
 
-1. Buat subfolder baru untuk setiap model, misalnya `models/wgan/`, `models/rf/`, `models/xgboost/`, atau `models/mlp/`.
-2. Masukkan hasil export notebook masing-masing model ke dalam foldernya (minimal 1 file S-Box `.npy` berukuran 256 elemen; tambahkan file bobot `.pt`/`.npz`/`.pkl`/`.joblib`, `metadata.json`, dan `training_history.json` bila tersedia).
-3. Muat ulang halaman Streamlit — model baru otomatis muncul pada pemilih **Model Aktif** di sidebar, tabel *Multi-Model Registry*, halaman *Audit Matematis*, *Uji Citra Mandrill*, dan *Cipher Teks AES-128*.
-
----
-
-## 4. (Opsional) Alternatif Training via CLI Tanpa Notebook
-
-Apabila ingin melatih dan mengekspor model WGAN langsung dari terminal tanpa membuka notebook:
-
-```bash
-python train_and_export.py --model-name wgan --epochs 400
-```
-
-Untuk membuat varian folder model baru:
-
-```bash
-python train_and_export.py --model-name wgan_v2 --epochs 600 --seed 123
-```
+1. Buat subfolder baru untuk setiap model yang Anda uji dari Colab, misalnya `models/wgan/`, `models/rf/`, `models/xgboost/`, atau `models/mlp/`.
+2. Masukkan hasil export notebook masing-masing model ke dalam foldernya (minimal 1 file S-Box `.npy` berukuran 256 elemen; tambahkan `.npz`/`.pt`/`.pkl`/`.joblib`, `metadata.json`, dan `training_history.json` bila tersedia).
+3. Muat ulang halaman Streamlit — model baru otomatis tampil pada pemilih **Model Aktif** di sidebar, tabel *Multi-Model Registry*, halaman *Audit Matematis*, *Uji Citra Mandrill*, dan *Cipher Teks AES-128*.

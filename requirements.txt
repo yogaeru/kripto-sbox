@@ -4,4 +4,7 @@ pandas>=2.2.0
 matplotlib>=3.8.0
 pillow>=10.0.0
 tqdm>=4.66.0
-torch>=2.2.0
+
+# Opsional: hanya dibutuhkan jika ingin melatih ulang WGAN secara lokal via train_and_export.py.
+# Untuk inferensi lokal cukup gunakan bobot NumPy ter-export (.npz) dari Google Colab tanpa PyTorch.
+# torch>=2.2.0
